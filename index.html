@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loveblast</title>
+<style>
+  body, html {
+    margin: 0; padding: 0; height: 100%; background: #ffe0f0;
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+    color: #d6336c;
+    user-select: none;
+    overflow: hidden;
+  }
+  #menu, #game, #secret, #upgrade, #author {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    display: none;
+    background: #ffd6e8;
+    color: #d6336c;
+    text-align: center;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  #menu {
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  #menu h1 {
+    font-size: 4em; margin-bottom: 20px; text-shadow: 2px 2px 5px #ff8fc2;
+  }
+  button {
+    background: #ff8fc2; border: none; border-radius: 15px;
+    padding: 15px 40px; font-size: 1.5em; color: white;
+    cursor: pointer; box-shadow: 0 4px 8px #ff6fa1;
+    transition: background 0.3s;
+  }
+  button:hover {
+    background: #ff5a8a;
+  }
+  #game {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 10px;
+  }
+  #gameCanvas {
+    background: #ffd6e8;
+    border: 2px solid #d6336c;
+    border-radius: 15px;
+    flex-grow: 1;
+    max-width: 70vw;
+    height: 80vh;
+    touch-action: none;
+  }
+  #sidebar {
+    width: 250px;
+    background: #ffb6d9;
+    border-radius: 15px;
+    padding: 15px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  #sidebar button {
+    margin: 10px 0;
+  }
+  #stats {
+    font-size: 1.2em;
+    margin-top: 10px;
+    text-align: left;
+  }
+  #stats div {
+    margin: 5px 0;
+  }
+  #backBtn {
+    position: absolute;
+    top: 10px; left: 10px;
+    background: #ff5a8a;
+    color: white;
+    border-radius: 10px;
+    padding: 8px 15px;
+    font-weight: bold;
+    cursor: pointer;
+    display: none;
+    z-index: 10;
+  }
+  /* Secret, Upgrade, Author screens */
+  .screen-content {
+    margin-top: 20px;
+    text-align: center;
+    width: 100%;
+  }
+  input[type=password] {
+    font-size: 1.5em;
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid #d6336c;
+    width: 300px;
+    text-align: center;
+  }
+  #secretHint {
+    margin-top: 20px;
+    font-style: italic;
+  }
+  #upgradeList div {
+    background: #ff8fc2;
+    margin: 10px auto;
+    border-radius: 10px;
+    padding: 10px;
+    cursor: pointer;
+    color: white;
+    font-weight: bold;
+    max-width: 300px;
+  }
+  #upgradeList div:hover {
+    background: #ff5a8a;
+  }
+  #authorContent {
+    font-size: 2em;
+    margin-top: 50px;
+  }
+  #authorHeart {
+    font-size: 5em;
+    color: #ff5a8a;
+  }
+</style>
+</head>
+<body>
+
+<!-- Головне меню -->
+<div id="menu">
+  <h1>Loveblast</h1>
+  <button id="startBtn">Почати</button>
+</div>
+
+<!-- Гра -->
+<div id="game">
+  <canvas id="gameCanvas" width="600" height="600"></canvas>
+  <div id="sidebar">
+    <button id="secretBtn">Secret</button>
+    <button id="upgradeBtn">Upgrade</button>
+    <button id="authorBtn">Author</button>
+    <div id="stats">
+      <div>Happy: <span id="happyCount">0</span></div>
+      <div>Money: $<span id="moneyCount">0</span></div>
+      <div>Kiss: <span id="kissCount">0</span></div>
+      <hr />
+      <div>Damage: <span id="statDamage">55</span></div>
+      <div>Health regen: <span id="statHealth">0</span> HP/s</div>
+      <div>Heart speed: <span id="statHeartSpeed">1</span> shot/s</div>
+    </div>
+  </div>
+</div>
+
+<!-- Кнопка назад -->
+<button id="backBtn">Back</button>
+
+<!-- Secret -->
+<div id="secret" style="display:none; flex-direction: column;">
+  <div class="screen-content">
+    <h2>SECRET</h2>
+    <input type="password" id="secretPassword" placeholder="Password" />
+    <div id="secretMessage"></div>
+    <div id="secretHint">Date of beginning of our relationship</div>
+    <button id="secretBackBtn" style="margin-top: 30px; max-width: 200px;">Back</button>
+  </div>
+</div>
+
+<!-- Upgrade -->
+<div id="upgrade" style="display:none; flex-direction: column;">
+  <div class="screen-content">
+    <h2>UPGRADE</h2>
+    <div id="upgradeList">
+      <div data-type="damage">Damage: +50% | Cost: $20</div>
+      <div data-type="health">Health regen: 0 → 0.1 HP/s | Cost: $20</div>
+      <div data-type="heartSpeed">Heart speed: +10% | Cost: $20</div>
+    </div>
+    <button id="upgradeBackBtn" style="margin-top: 30px; max-width: 200px;">Back</button>
+  </div>
+</div>
+
+<!-- Author -->
+<div id="author" style="display:none; flex-direction: column;">
+  <div class="screen-content" id="authorContent">
+    Your boyfriend Yehor
+    <div id="authorHeart">❤️</div>
+    <button id="authorBackBtn" style="margin-top: 30px; max-width: 200px;">Back</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // Основні змінні
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const menu = document.getElementById('menu');
+  const game = document.getElementById('game');
+  const secret = document.getElementById('secret');
+  const upgrade = document.getElementById('upgrade');
+  const author = document.getElementById('author');
+  const backBtn = document.getElementById('backBtn');
+
+  const startBtn = document.getElementById('startBtn');
+  const secretBtn = document.getElementById('secretBtn');
+  const upgradeBtn = document.getElementById('upgradeBtn');
+  const authorBtn = document.getElementById('authorBtn');
+
+  const secretPassword = document.getElementById('secretPassword');
+  const secretMessage = document.getElementById('secretMessage');
+
+  const happyCountEl = document.getElementById('happyCount');
+  const moneyCountEl = document.getElementById('moneyCount');
+  const kissCountEl = document.getElementById('kissCount');
+
+  const statDamageEl = document.getElementById('statDamage');
+  const statHealthEl = document.getElementById('statHealth');
+  const statHeartSpeedEl = document.getElementById('statHeartSpeed');
+
+  const upgradeList = document.getElementById('upgradeList');
+
+  const secretBackBtn = document.getElementById('secretBackBtn');
+  const upgradeBackBtn = document.getElementById('upgradeBackBtn');
+  const authorBackBtn = document.getElementById('authorBackBtn');
+
+  // Стан гри
+  let gamePaused = false;
+  let level = 1;
+  let happyCount = 0;
+  let moneyCount = 0;
+  let kissCount = 0;
+
+  // Статистика прокачки
+  let damage = 55;
+  let healthRegen = 0; // HP/s
+  let heartSpeed = 1; // shots per second
+
+  // Ціни прокачки
+  let upgradeCosts = {
+    damage: 20,
+    health: 20,
+    heartSpeed: 20,
+  };
+
+  // Дівчина
+  const girl = {
+    x: canvas.width / 2,
+    y: canvas.height - 50,
+    width: 70,
+    height: 50,
+    speed: 6,
+  };
+
+  // Вороги
+  class Enemy {
+    constructor(x, y, hp) {
+      this.x = x;
+      this.y = y;
+      this.width = 70;
+      this.height = 50;
+      this.maxHp = hp;
+      this.hp = hp;
+      this.speed = 1 + (level - 1) * 0.1;
+    }
+    update() {
+      if (!gamePaused) this.y += this.speed;
+    }
+    draw() {
+      ctx.fillStyle = '#d6336c';
+      ctx.fillRect(this.x, this.y, this.width, this.height);
+      ctx.fillStyle = 'white';
+      ctx.font = '20px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Yehor', this.x + this.width / 2, this.y + this.height / 2);
+      // Малюємо HP
+      ctx.fillStyle = 'white';
+      ctx.font = '14px Arial';
+      ctx.fillText(this.hp.toFixed(0), this.x + this.width / 2, this.y + this.height + 15);
+    }
+  }
+
+  // Сердечки (постріли)
+  class Heart {
+    constructor(x, y, speed) {
+      this.x = x;
+      this.y = y;
+      this.width = 15;
+      this.height = 15;
+      this.speed = speed;
+    }
+    update() {
+      if (!gamePaused) this.y -= this.speed;
+    }
+    draw() {
+      ctx.fillStyle = '#ff5a8a';
+      ctx.beginPath();
+      ctx.moveTo(this.x + this.width/2, this.y + this.height/5);
+      ctx.bezierCurveTo(this.x + this.width/2, this.y, this.x, this.y, this.x, this.y + this.height/3);
+      ctx.bezierCurveTo(this.x, this.y + this.height*2/3, this.x + this.width/2, this.y + this.height, this.x + this.width/2, this.y + this.height);
+      ctx.bezierCurveTo(this.x + this.width/2, this.y + this.height, this.x + this.width, this.y + this.height*2/3, this.x + this.width, this.y + this.height/3);
+      ctx.bezierCurveTo(this.x + this.width, this.y, this.x + this.width/2, this.y, this.x + this.width/2, this.y + this.height/5);
+      ctx.fill();
+    }
+  }
+
+  // Масиви ворогів і сердечок
+  let enemies = [];
+  let hearts = [];
+
+  // Таймер для пострілів
+  let lastShotTime = 0;
+
+  // Рух дівчини вліво/вправо
+  let moveLeft = false;
+  let moveRight = false;
+
+  // Функція створення ворогів для рівня
+  function spawnEnemies() {
+    enemies = [];
+    const baseHp = 55 + (level - 1) * 5;
+    const enemyCount = 7;
+    const spacing = canvas.width / enemyCount;
+    for (let i = 0; i < enemyCount; i++) {
+      enemies.push(new Enemy(i * spacing + spacing/2 - 35, 20, Math.min(baseHp, 100)));
+    }
+  }
+
+  // Початковий спавн ворогів
+  spawnEnemies();
+
+  // Обробка клавіш
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') moveLeft = true;
+    if (e.key === 'ArrowRight') moveRight = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft') moveLeft = false;
+    if (e.key === 'ArrowRight') moveRight = false;
+  });
+
+  // Для мобільних: рух пальцем
+  let touchStartX = null;
+  canvas.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+  });
+  canvas.addEventListener('touchmove', e => {
+    if (touchStartX !== null) {
+      const touchX = e.touches[0].clientX;
+      const deltaX = touchX - touchStartX;
+      girl.x += deltaX;
+      if (girl.x < 0) girl.x = 0;
+      if (girl.x > canvas.width - girl.width) girl.x = canvas.width - girl.width;
+      touchStartX = touchX;
+    }
+  });
+  canvas.addEventListener('touchend', e => {
+    touchStartX = null;
+  });
+
+  // Функція оновлення гри
+  function update(deltaTime) {
+    if (gamePaused) return;
+
+    // Рух дівчини
+    if (moveLeft) girl.x -= girl.speed;
+    if (moveRight) girl.x += girl.speed;
+    if (girl.x < 0) girl.x = 0;
+    if (girl.x > canvas.width - girl.width) girl.x = canvas.width - girl.width;
+
+    // Стрільба (сердечка)
+    if (Date.now() - lastShotTime > 1000 / heartSpeed) {
+      hearts.push(new Heart(girl.x + girl.width / 2 - 7, girl.y, 5));
+      lastShotTime = Date.now();
+    }
+
+    // Оновлення сердечок
+    hearts.forEach((heart, i) => {
+      heart.update();
+      if (heart.y + heart.height < 0) hearts.splice(i, 1);
+    });
+
+    // Оновлення ворогів
+    enemies.forEach((enemy, i) => {
+      enemy.update();
+      // Якщо ворог дійшов до дівчини
+      if (enemy.y + enemy.height >= girl.y) {
+        enemies.splice(i, 1);
+        happyCount++;
+        happyCountEl.textContent = happyCount;
+        // Спавнимо нового ворога замість цього
+        enemies.push(new Enemy(Math.random() * (canvas.width - 70), 20, Math.min(55 + (level - 1) * 5, 100)));
+      }
+    });
+
+    // Перевірка попадання сердечок у ворогів
+    hearts.forEach((heart, hIndex) => {
+      enemies.forEach((enemy, eIndex) => {
+        if (
+          heart.x < enemy.x + enemy.width &&
+          heart.x + heart.width > enemy.x &&
+          heart.y < enemy.y + enemy.height &&
+          heart.y + heart.height > enemy.y
+        ) {
+          // Влучили
+          enemy.hp -= damage;
+          kissCount++;
+          kissCountEl.textContent = kissCount;
+          hearts.splice(hIndex, 1);
+
+          if (enemy.hp <= 0) {
+            // Ворог переможений
+            moneyCount += 5;
+            moneyCountEl.textContent = moneyCount;
+            enemies.splice(eIndex, 1);
+            // Спавнимо нового ворога
+            enemies.push(new Enemy(Math.random() * (canvas.width - 70), 20, Math.min(55 + (level - 1) * 5, 100)));
+          }
+        }
+      });
+    });
+
+    // Регенерація здоров'я ворогів
+    enemies.forEach(enemy => {
+      enemy.hp += healthRegen * deltaTime / 1000;
+      if (enemy.hp > enemy.maxHp) enemy.hp = enemy.maxHp;
+    });
+  }
+
+  // Функція малювання гри
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Малюємо дівчину (рожевий прямокутник з написом Masha)
+    ctx.fillStyle = '#ff5a8a';
+    ctx.fillRect(girl.x, girl.y, girl.width, girl.height);
+    ctx.fillStyle = 'white';
+    ctx.font = '20px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Masha', girl.x + girl.width / 2, girl.y + girl.height / 2);
+
+    // Малюємо сердечки (постріли)
+    hearts.forEach(heart => heart.draw());
+    // Малюємо ворогів
+    enemies.forEach(enemy => enemy.draw());
+  }
+
+  // Основний цикл
+  let lastTime = 0;
+  function gameLoop(time = 0) {
+    const deltaTime = time - lastTime;
+    lastTime = time;
+
+    update(deltaTime);
+    draw();
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  // Показати/сховати екрани
+  function showScreen(screen) {
+    [menu, game, secret, upgrade, author].forEach(s => s.style.display = 'none');
+    screen.style.display = 'flex';
+    backBtn.style.display = (screen === game) ? 'none' : 'block';
+
+    gamePaused = (screen !== game);
+  }
+
+  // Обробка кнопок меню
+  startBtn.onclick = () => {
+    showScreen(game);
+  };
+  secretBtn.onclick = () => {
+    showScreen(secret);
+    secretPassword.value = '';
+    secretMessage.textContent = '';
+  };
+  upgradeBtn.onclick = () => {
+    showScreen(upgrade);
+    updateUpgradeUI();
+  };
+  authorBtn.onclick = () => {
+    showScreen(author);
+  };
+  backBtn.onclick = () => {
+    showScreen(game);
+  };
+
+  // Back кнопки в Secret, Upgrade, Author
+  secretBackBtn.onclick = () => showScreen(game);
+  upgradeBackBtn.onclick = () => showScreen(game);
+  authorBackBtn.onclick = () => showScreen(game);
+
+  // Обробка секретного пароля
+  secretPassword.addEventListener('input', () => {
+    if (secretPassword.value === '22012025') {
+      secretMessage.textContent = "That's right, I love you, Masha";
+    } else {
+      secretMessage.textContent = '';
+    }
+  });
+
+  // Прокачка
+  function updateUpgradeUI() {
+    const children = upgradeList.children;
+    children[0].textContent = `Damage: +50% | Cost: $${upgradeCosts.damage}`;
+    children[1].textContent = `Health regen: ${healthRegen.toFixed(1)} → ${(healthRegen + 0.1).toFixed(1)} HP/s | Cost: $${upgradeCosts.health}`;
+    children[2].textContent = `Heart speed: +10% | Cost: $${upgradeCosts.heartSpeed}`;
+  }
+
+  upgradeList.addEventListener('click', e => {
+    if (e.target.dataset.type) {
+      const type = e.target.dataset.type;
+      if (moneyCount >= upgradeCosts[type]) {
+        moneyCount -= upgradeCosts[type];
+        moneyCountEl.textContent = moneyCount;
+
+        if (type === 'damage') {
+          damage = Math.floor(damage * 1.5);
+          upgradeCosts.damage += 5;
+        } else if (type === 'health') {
+          healthRegen += 0.1;
+          upgradeCosts.health += 5;
+        } else if (type === 'heartSpeed') {
+          heartSpeed *= 1.1;
+          upgradeCosts.heartSpeed += 5;
+        }
+        updateUpgradeUI();
+        statDamageEl.textContent = damage;
+        statHealthEl.textContent = healthRegen.toFixed(1);
+        statHeartSpeedEl.textContent = heartSpeed.toFixed(2);
+      } else {
+        alert('Not enough money!');
+      }
+    }
+  });
+
+  // Запуск гри з меню
+  showScreen(menu);
+  gameLoop();
+
+})();
+</script>
+
+</body>
+</html>
